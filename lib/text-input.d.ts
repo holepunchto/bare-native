@@ -17,6 +17,10 @@ interface NativeTextInput extends NativeControlNode<NativeTextInput.Events> {
   get placeholder(): string
   set placeholder(value: string | null | undefined)
 
+  /** `null` uses the system colour. */
+  get placeholderTextColor(): NativeStyleSheet.Color | null
+  set placeholderTextColor(value: NativeStyleSheet.Color | null | undefined)
+
   /** Defaults to `true`. */
   editable: boolean
 
