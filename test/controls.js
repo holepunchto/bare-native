@@ -207,6 +207,28 @@ test('input hints default and validate', (t) => {
   }, /Unknown value 'emoji' for 'keyboardType'/)
 })
 
+test('a placeholder colour applies to every shape of input', (t) => {
+  for (const opts of [{}, { multiline: true }, { secureTextEntry: true }]) {
+    const input = new TextInput(opts)
+
+    t.teardown(() => input.destroy())
+
+    input.placeholder = 'Email'
+    input.placeholderTextColor = '#336699'
+    input.style = { fontSize: 20, textAlign: 'center' }
+
+    t.strictEqual(input.placeholderTextColor, '#336699')
+
+    input.placeholderTextColor = undefined
+
+    t.strictEqual(input.placeholderTextColor, null, 'an undefined colour is the system one')
+
+    t.throws(() => {
+      input.placeholderTextColor = 'nope'
+    }, /Cannot read 'nope' as a colour/)
+  }
+})
+
 test('a switch can be disabled', (t) => {
   const toggle = new Switch()
 
