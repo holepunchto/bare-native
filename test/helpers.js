@@ -68,10 +68,5 @@ exports.pointer = function pointer(t) {
 
   t.teardown(() => pointer.destroy())
 
-  return {
-    down: (node, x, y) => pointer.down(node.native, x, y),
-    move: (node, x, y) => pointer.move(node.native, x, y),
-    up: () => pointer.up(),
-    tap: (node, x, y) => pointer.tap(node.native, x, y)
-  }
+  return pointer
 }
