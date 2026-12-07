@@ -43,6 +43,10 @@
       "linux": "./lib/text-input/linux.js",
       "win32": "./lib/text-input/win32.js"
     },
+    "#application": {
+      "linux": "./lib/application/linux.js",
+      "default": "./lib/application/default.js"
+    },
     "#overlay": {
       "android": "./lib/overlay/android.js",
       "default": "./lib/overlay/default.js"

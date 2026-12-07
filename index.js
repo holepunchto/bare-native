@@ -1,3 +1,5 @@
+require('#application')
+
 exports.ActivityIndicator = require('./lib/activity-indicator')
 exports.Alert = require('./lib/alert')
 exports.Appearance = require('./lib/appearance')
