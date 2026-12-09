@@ -1,5 +1,6 @@
 const { test } = require('bare-tap')
 const { Image } = require('..')
+const { pathToFileURL } = require('bare-url')
 const { mount, near, view } = require('./helpers')
 
 const fixture = require.asset('./fixtures/image.png', __filename)
@@ -49,14 +50,14 @@ test('an image with nobody listening for errors does not throw', async (t) => {
   t.pass('nothing was thrown')
 })
 
-test('a source must be a path', (t) => {
+test('a source must be a path or a file URL', (t) => {
   const image = new Image()
 
   t.teardown(() => image.destroy())
 
   t.throws(() => {
     image.source = 42
-  }, /path of a file/)
+  }, /path or file: URL of a file/)
 })
 
 test('a decoded image reports its natural size a turn later', async (t) => {
@@ -74,6 +75,21 @@ test('a decoded image reports its natural size a turn later', async (t) => {
   t.deepStrictEqual(await load, { width: 40, height: 20 }, 'the size of the file')
   t.deepStrictEqual(image.intrinsicSize, { width: 40, height: 20 })
   t.strictEqual(image.source, fixture)
+})
+
+test('an image decodes from a file URL', async (t) => {
+  const image = new Image()
+  const root = view({ alignItems: 'flex-start' }, [image])
+
+  await mount(t, root)
+
+  const load = loaded(image)
+  const url = pathToFileURL(fixture).href
+
+  image.source = url
+
+  t.deepStrictEqual(await load, { width: 40, height: 20 }, 'the size of the file')
+  t.strictEqual(image.source, url, 'the source is kept as it was set')
 })
 
 test('an image left to size itself takes its natural size', async (t) => {

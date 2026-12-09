@@ -3,7 +3,7 @@ import NativeStyleSheet = require('./style-sheet')
 
 /** An image read from a file. */
 interface NativeImage extends NativeNode<NativeImage.Events, never> {
-  /** The path of the image file. */
+  /** The path or `file:` URL of the image file, such as from `import.meta.asset()`. */
   get source(): string | null
   set source(value: string | null | undefined)
 
