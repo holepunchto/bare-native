@@ -55,6 +55,21 @@ test('a press reports where it lands and what made it', async (t) => {
   )
 })
 
+test('a press reaches a listener added after removing every listener', async (t) => {
+  const target = box()
+  const press = await setup(t, view({ flex: 1 }, [target]))
+
+  let presses = 0
+
+  target.removeAllListeners()
+  target.on('pointerdown', () => presses++)
+
+  await press.down(target, 10, 20)
+  await press.up()
+
+  t.equal(presses, 1)
+})
+
 test('a drag keeps reporting to the view it started in', async (t) => {
   const target = box({ width: 100, height: 100 })
   const press = await setup(t, view({ flex: 1 }, [target]))

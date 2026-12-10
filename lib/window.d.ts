@@ -6,6 +6,9 @@ interface NativeWindow extends EventEmitter<NativeWindow.Events> {
   /** The platform toolkit window. */
   readonly native: unknown
 
+  /** The title of the window. Phones show no window titles, so there it's only kept. */
+  title: string
+
   /** The root passed to `content()`, or `null` before that. */
   readonly contentView: NativeNode.Any | null
 

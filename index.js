@@ -1,7 +1,6 @@
-require('#application')
-
 exports.ActivityIndicator = require('./lib/activity-indicator')
 exports.Alert = require('./lib/alert')
+exports.Application = require('./lib/application')
 exports.Appearance = require('./lib/appearance')
 exports.Clipboard = require('./lib/clipboard')
 exports.Dimensions = require('./lib/dimensions')
