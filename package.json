@@ -147,6 +147,10 @@
       "linux": "./lib/window/linux.js",
       "android": "./lib/window/android.js",
       "win32": "./lib/window/win32.js"
+    },
+    "#fixture": {
+      "darwin": "./test/fixtures/darwin.js",
+      "default": "./test/fixtures/default.js"
     }
   },
   "files": [

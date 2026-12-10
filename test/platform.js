@@ -1,6 +1,7 @@
 const { test } = require('bare-tap')
 const { Appearance, Application, Clipboard, Keyboard } = require('..')
 const { afterAnimationFrame, mount, view } = require('./helpers')
+const fixture = require('#fixture')
 
 // Android applies a declared scheme at most once per run.
 test(
@@ -50,7 +51,7 @@ test('text written to the clipboard is read back', async (t) => {
 })
 
 test('macOS has a main menu to quit and edit with', { skip: Bare.platform !== 'darwin' }, (t) => {
-  const application = require('bare-app-kit/application').sharedApplication
+  const application = fixture.application.sharedApplication
 
   const [app, edit] = application.mainMenu.itemArray.map((item) => item.submenu.itemArray)
 
@@ -72,7 +73,7 @@ test(
   'a request to quit is left to the app while it listens',
   { skip: Bare.platform !== 'darwin' },
   async (t) => {
-    const application = require('bare-app-kit/application').sharedApplication
+    const application = fixture.application.sharedApplication
 
     const quit = new Promise((resolve) => Application.once('quit', resolve))
 
