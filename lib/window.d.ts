@@ -21,6 +21,10 @@ interface NativeWindow extends EventEmitter<NativeWindow.Events> {
   /** Pixels per point on the window's display, which layout is rounded to. */
   readonly scale: number
 
+  /**
+   * Show the window and bring the app to the front, unless the system declines, such as macOS
+   * does while the user is busy in another app.
+   */
   show(): this
 
   /** On Android the activity cannot be hidden, so this does nothing. */
