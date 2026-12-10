@@ -58,6 +58,16 @@ test('content that replaces destroyed content takes presses', async (t) => {
   t.strictEqual(events.length, 1)
 })
 
+test('a window has the title it was given', async (t) => {
+  const window = await mount(t, view({ flex: 1 }))
+
+  t.strictEqual(window.title, '', 'and none at first')
+
+  window.title = 'Demo'
+
+  t.strictEqual(window.title, 'Demo')
+})
+
 test('the window dimensions are the size of the window', async (t) => {
   const window = await mount(t, view({ flex: 1 }))
 
@@ -82,6 +92,31 @@ test('the color scheme is light or dark', async (t) => {
   await mount(t, view({ flex: 1 }))
 
   t.ok(['light', 'dark'].includes(Appearance.getColorScheme()))
+})
+
+test('a change of color scheme is reported after the content is replaced', async (t) => {
+  await mount(t, view({ flex: 1 }))
+
+  const target = Appearance.getColorScheme() === 'dark' ? 'light' : 'dark'
+  const changed = new Promise((resolve) => {
+    Appearance.on('change', function onchange(colorScheme) {
+      if (colorScheme !== target) return
+
+      Appearance.off('change', onchange)
+
+      resolve()
+    })
+  })
+
+  t.teardown(() => Appearance.setColorScheme(null))
+
+  await mount(t, view({ flex: 1 }))
+
+  Appearance.setColorScheme(target)
+
+  await changed
+
+  t.pass('the change reached the listener')
 })
 
 test('the environment defaults to zero', (t) => {

@@ -11,3 +11,11 @@ exports.prebuilds = {
   ...NDK.prebuilds,
   ...WinUI.prebuilds
 }
+
+exports.harness = {
+  ...AppKit.harness,
+  ...UIKit.harness,
+  ...GTK.harness,
+  ...NDK.harness,
+  ...WinUI.harness
+}

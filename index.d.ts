@@ -1,5 +1,6 @@
 import ActivityIndicator = require('./lib/activity-indicator')
 import Alert = require('./lib/alert')
+import Application = require('./lib/application')
 import Appearance = require('./lib/appearance')
 import Clipboard = require('./lib/clipboard')
 import Dimensions = require('./lib/dimensions')
@@ -20,6 +21,7 @@ export {
   type Node,
   ActivityIndicator,
   Alert,
+  Application,
   Appearance,
   Clipboard,
   Dimensions,

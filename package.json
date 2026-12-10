@@ -44,6 +44,7 @@
       "win32": "./lib/text-input/win32.js"
     },
     "#application": {
+      "darwin": "./lib/application/darwin.js",
       "linux": "./lib/application/linux.js",
       "default": "./lib/application/default.js"
     },
@@ -52,8 +53,8 @@
       "default": "./lib/overlay/default.js"
     },
     "#path": {
-      "darwin": "./lib/path/darwin.js",
-      "ios": "./lib/path/ios.js",
+      "darwin": "./lib/path/apple.js",
+      "ios": "./lib/path/apple.js",
       "win32": "./lib/path/win32.js"
     },
     "#alert": {
@@ -170,24 +171,27 @@
   },
   "homepage": "https://github.com/holepunchto/bare-native#readme",
   "dependencies": {
-    "bare-app-kit": "^0.4.0",
-    "bare-core-animation": "^0.1.2",
-    "bare-core-text": "^0.1.0",
+    "bare-app-kit": "^0.5.0",
+    "bare-core-animation": "^0.2.0",
+    "bare-core-graphics": "^0.1.0",
+    "bare-core-text": "^0.2.0",
     "bare-events": "^2.8.2",
-    "bare-gtk": "^0.5.0",
+    "bare-foundation": "^0.2.0",
+    "bare-gtk": "^0.6.0",
     "bare-ndk": "^0.4.0",
-    "bare-ui-kit": "^0.4.0",
+    "bare-os": "^3.9.4",
+    "bare-ui-kit": "^0.5.0",
     "bare-url": "^2.5.4",
-    "bare-web-kit": "^0.2.0",
-    "bare-web-kit-gtk": "^0.5.0",
-    "bare-win-ui": "^0.4.0",
+    "bare-web-kit": "^0.3.0",
+    "bare-web-kit-gtk": "^0.6.0",
+    "bare-win-ui": "^0.5.0",
     "bare-yoga": "^0.1.2"
   },
   "devDependencies": {
     "bare-abort-controller": "^1.1.2",
-    "bare-animation-frame": "^0.1.3",
-    "bare-native-test": "^0.2.0",
-    "bare-pointer": "^0.2.3",
+    "bare-animation-frame": "^0.2.0",
+    "bare-native-test": "^0.3.0",
+    "bare-pointer": "^0.3.0",
     "bare-tap": "^1.1.0",
     "lunte": "^1.8.0",
     "prettier": "^3.4.2",
