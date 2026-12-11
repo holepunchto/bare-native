@@ -84,3 +84,27 @@ test(
     t.pass('and the app is still running')
   }
 )
+
+// Every other window is hidden by now, so this one is the last.
+test(
+  'closing the last window is left to the app while it listens',
+  { skip: Bare.platform !== 'win32' },
+  async (t) => {
+    const window = await mount(t, view({ flex: 1 }))
+
+    let quit = false
+
+    const onquit = () => {
+      quit = true
+    }
+
+    Application.on('quit', onquit)
+
+    t.teardown(() => Application.off('quit', onquit))
+
+    await fixture.requestClose(window)
+
+    t.ok(quit, 'asked to quit')
+    t.ok(window.native.appWindow.isVisible, 'and the window stays open')
+  }
+)
