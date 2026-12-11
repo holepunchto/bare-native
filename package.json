@@ -46,6 +46,7 @@
     "#application": {
       "darwin": "./lib/application/darwin.js",
       "linux": "./lib/application/linux.js",
+      "win32": "./lib/application/win32.js",
       "default": "./lib/application/default.js"
     },
     "#overlay": {
@@ -150,6 +151,7 @@
     },
     "#fixture": {
       "darwin": "./test/fixtures/darwin.js",
+      "win32": "./test/fixtures/win32.js",
       "default": "./test/fixtures/default.js"
     }
   },
@@ -197,6 +199,7 @@
     "bare-native-test": "^0.3.0",
     "bare-pointer": "^0.3.0",
     "bare-tap": "^1.1.0",
+    "bare-user32": "^0.1.1",
     "lunte": "^1.8.0",
     "prettier": "^3.4.2",
     "prettier-config-holepunch": "^2.0.0"
