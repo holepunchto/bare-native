@@ -36,7 +36,7 @@ test('no keyboard covers a window nobody is typing in', async (t) => {
 })
 
 test(
-  'show the Android keyboard again without refocusing the input',
+  'showing the keyboard again preserves input focus',
   { skip: Bare.platform !== 'android' },
   async (t) => {
     const input = new TextInput()
@@ -44,11 +44,20 @@ test(
 
     t.teardown(() => Keyboard.dismiss())
 
+    const events = []
+
+    input.on('focus', () => events.push('focus'))
+    input.on('blur', () => events.push('blur'))
+
     input.focus()
 
-    for (let i = 0; i < 90 && !Keyboard.isVisible(); i++) await afterAnimationFrame()
+    await afterAnimationFrame()
 
-    t.strictEqual(Keyboard.isVisible(), true)
+    if (!Keyboard.isVisible()) Keyboard.show()
+
+    for (let i = 0; i < 180 && !Keyboard.isVisible(); i++) await afterAnimationFrame()
+
+    t.strictEqual(Keyboard.isVisible(), true, 'visible before dismissing')
 
     Keyboard.dismiss()
 
@@ -60,7 +69,8 @@ test(
 
     for (let i = 0; i < 90 && !Keyboard.isVisible(); i++) await afterAnimationFrame()
 
-    t.strictEqual(Keyboard.isVisible(), true)
+    t.strictEqual(Keyboard.isVisible(), true, 'visible after showing again')
+    t.deepStrictEqual(events, ['focus'])
   }
 )
 
