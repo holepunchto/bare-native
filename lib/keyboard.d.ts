@@ -7,7 +7,7 @@ interface NativeKeyboard extends EventEmitter<NativeKeyboard.Events> {
 
   isVisible(): boolean
 
-  /** Request the software keyboard for the focused editor on Android. */
+  /** Show the keyboard for the focused editor on Android. */
   show(): void
 
   /** Hide the keyboard by ending the current edit. */

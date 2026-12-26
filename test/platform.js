@@ -31,6 +31,7 @@ test('no keyboard covers a window nobody is typing in', async (t) => {
 
   t.strictEqual(Keyboard.height, 0)
   t.strictEqual(Keyboard.isVisible(), false)
+  t.doesNotThrow(() => Keyboard.show(), 'showing it without an editor is harmless')
   t.doesNotThrow(() => Keyboard.dismiss(), 'and dismissing it is harmless')
 })
 
