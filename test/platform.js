@@ -1,5 +1,5 @@
 const { test } = require('bare-tap')
-const { Appearance, Application, Clipboard, Keyboard } = require('..')
+const { Appearance, Application, Clipboard, Keyboard, TextInput } = require('..')
 const { afterAnimationFrame, mount, view } = require('./helpers')
 const fixture = require('#fixture')
 
@@ -33,6 +33,35 @@ test('no keyboard covers a window nobody is typing in', async (t) => {
   t.strictEqual(Keyboard.isVisible(), false)
   t.doesNotThrow(() => Keyboard.dismiss(), 'and dismissing it is harmless')
 })
+
+test(
+  'show the Android keyboard again without refocusing the input',
+  { skip: Bare.platform !== 'android' },
+  async (t) => {
+    const input = new TextInput()
+    await mount(t, view({ flex: 1 }, [input]))
+
+    t.teardown(() => Keyboard.dismiss())
+
+    input.focus()
+
+    for (let i = 0; i < 90 && !Keyboard.isVisible(); i++) await afterAnimationFrame()
+
+    t.strictEqual(Keyboard.isVisible(), true)
+
+    Keyboard.dismiss()
+
+    for (let i = 0; i < 90 && Keyboard.isVisible(); i++) await afterAnimationFrame()
+
+    t.strictEqual(Keyboard.isVisible(), false)
+
+    Keyboard.show()
+
+    for (let i = 0; i < 90 && !Keyboard.isVisible(); i++) await afterAnimationFrame()
+
+    t.strictEqual(Keyboard.isVisible(), true)
+  }
+)
 
 // Reading what another app copied raises a paste prompt on iOS.
 test('text written to the clipboard is read back', async (t) => {
