@@ -51,10 +51,12 @@ test('a text wraps to the width it is given', (t) => {
 test('repeated fragments wrap like plain text after an edit', (t) => {
   const text = new Text()
   const plain = new Text()
-  const root = view({}, [text, plain])
+  const root = view({}, [text])
+  const reference = view({}, [plain])
   const group = new TextFragment()
 
   t.teardown(() => root.destroy())
+  t.teardown(() => reference.destroy())
 
   for (let i = 0; i < 96; i++) group.appendChild(new TextFragment(i === 0 ? 'go' : ' go'))
 
@@ -65,6 +67,7 @@ test('repeated fragments wrap like plain text after an edit', (t) => {
   function check(width) {
     plain.text = words.map((word) => word.text).join('')
     root.layout(width, 2000)
+    reference.layout(width, 2000)
     t.strictEqual(text.measure().height, plain.measure().height)
   }
 
