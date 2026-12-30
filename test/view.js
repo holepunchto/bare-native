@@ -55,6 +55,42 @@ test('a press reports where it lands and what made it', async (t) => {
   )
 })
 
+test('a cancellation belongs to an active pointer', { skip: Bare.platform !== 'win32' }, (t) => {
+  const target = box()
+  const canceled = []
+  const moved = []
+
+  t.teardown(() => target.destroy())
+
+  target.on('pointercancel', (event) => canceled.push(event.pointerId))
+  target.on('pointermove', (event) => moved.push(event.pointerId))
+
+  function send(name, pointerId) {
+    const args = {
+      pointer: { pointerId, isInContact: true },
+      getCurrentPoint: () => ({ position: { x: 10, y: 20 } })
+    }
+
+    target.native.emit(name, args)
+
+    return args.handled
+  }
+
+  t.strictEqual(send('pointerCanceled', 1), undefined)
+  send('pointerPressed', 1)
+  send('pointerCanceled', 2)
+  send('pointerCanceled', 1)
+  send('pointerCanceled', 1)
+  send('pointerPressed', 2)
+  send('pointerMoved', 2)
+  send('pointerMoved', 2)
+  send('pointerReleased', 2)
+  send('pointerCanceled', 2)
+
+  t.deepStrictEqual(canceled, [1])
+  t.deepStrictEqual(moved, [2])
+})
+
 test('a press reaches a listener added after removing every listener', async (t) => {
   const target = box()
   const press = await setup(t, view({ flex: 1 }, [target]))
