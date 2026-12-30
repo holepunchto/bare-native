@@ -64,6 +64,35 @@ test('a line limit caps the height', (t) => {
   t.strictEqual(capped.numberOfLines, 1)
 })
 
+test('a fragment after an emoji keeps its font size when the text changes', (t) => {
+  const text = new Text('🌱')
+  const label = new TextFragment('Grow')
+  const tail = new TextFragment(' now')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  text.style = { fontSize: 12, color: '#123456' }
+  label.style = { fontSize: 30 }
+  tail.style = { color: '#654321' }
+  text.appendChild(label)
+  text.appendChild(tail)
+  root.layout(400, 400)
+
+  const { width, height } = text.measure()
+
+  label.style = { fontSize: 12 }
+  root.layout(400, 400)
+  t.ok(text.measure().width < width)
+  t.ok(text.measure().height < height)
+
+  text.text = '🌱🌱'
+  label.style = { fontSize: 30 }
+  root.layout(400, 400)
+  t.ok(text.measure().width > width)
+  t.strictEqual(text.measure().height, height)
+})
+
 test('a larger font measures larger', (t) => {
   const small = new Text('Hello')
   const large = new Text('Hello')
