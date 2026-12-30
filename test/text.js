@@ -18,6 +18,95 @@ test('a text measures its content', (t) => {
   t.ok(height > 0, 'and a height')
 })
 
+test('a batch builds the paragraph once when adding or editing fragments', (t) => {
+  const text = new Text()
+  const first = new TextFragment('Hello')
+  const second = new TextFragment(' there')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  let reads = 0
+
+  first.style = {
+    get fontSize() {
+      reads++
+      return 14
+    }
+  }
+
+  const children = text.batch(() => {
+    text.appendChild(first)
+    text.appendChild(second)
+    t.strictEqual(reads, 0)
+    return text.children
+  })
+
+  t.deepStrictEqual(children, [first, second])
+  t.strictEqual(reads, 1)
+
+  root.layout(400, 400)
+  const width = text.measure().width
+
+  reads = 0
+
+  text.batch(() => {
+    first.text = 'Good morning'
+    text.batch(() => {
+      second.text = ' everyone'
+    })
+    text.style = { fontSize: 18 }
+    t.strictEqual(reads, 0)
+  })
+
+  t.strictEqual(reads, 1)
+
+  root.layout(400, 400)
+  t.ok(text.measure().width > width)
+
+  reads = 0
+  text.batch(() => {})
+  t.strictEqual(reads, 0)
+
+  second.text = ' again'
+  t.strictEqual(reads, 1)
+})
+
+test('a throwing batch applies earlier changes and ends the batch', (t) => {
+  const text = new Text('a')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  root.layout(400, 400)
+  const width = text.measure().width
+
+  t.throws(() => {
+    text.batch(() => {
+      text.text = 'a longer string'
+      throw new Error('stop')
+    })
+  }, /stop/)
+
+  root.layout(400, 400)
+  t.ok(text.measure().width > width)
+
+  text.text = 'a'
+  root.layout(400, 400)
+  t.strictEqual(text.measure().width, width)
+})
+
+test('a batch can destroy the text before it ends', (t) => {
+  const text = new Text()
+
+  text.batch(() => {
+    text.text = 'discarded'
+    text.destroy()
+  })
+
+  t.ok(text.destroyed)
+})
+
 test('a longer string is wider', (t) => {
   const short = new Text('Hi')
   const long = new Text('Hi there, how are you')

@@ -28,6 +28,30 @@ Next, build your application for the target platform, telling `bare-build` to us
 bare-build --out <dir> --host <platform>-<arch> --runtime bare-native/runtime app.js
 ```
 
+### Batching text changes
+
+Use `text.batch(callback)` to rebuild a paragraph once when adding or editing several fragments.
+
+```js
+const { Text, TextFragment } = require('bare-native')
+
+const text = new Text()
+const greeting = new TextFragment('Hello ')
+const name = new TextFragment('Sam')
+
+text.batch(() => {
+  text.appendChild(greeting)
+  text.appendChild(name)
+})
+
+text.batch(() => {
+  greeting.text = 'Welcome '
+  name.style = { fontSize: 18 }
+})
+```
+
+Changes are readable immediately. The outermost batch applies them to the native paragraph when the callback returns or throws. Only synchronous changes are grouped.
+
 ## License
 
 Apache-2.0
