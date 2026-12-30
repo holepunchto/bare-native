@@ -1,5 +1,6 @@
 const { test } = require('bare-tap')
 const { ScrollView } = require('..')
+const { countFlips } = require('#fixture')
 const { afterAnimationFrame, mount, near, view } = require('./helpers')
 
 // Taller than the window on every platform.
@@ -15,6 +16,20 @@ function list() {
 
   return scroll
 }
+
+test('a step asks JavaScript nothing about the views', { skip: !countFlips }, async (t) => {
+  const asked = countFlips(t)
+  const scroll = list()
+
+  await mount(t, view({ flex: 1 }, [scroll]))
+
+  scroll.contentOffset = { y: 100 }
+
+  await afterAnimationFrame()
+
+  t.strictEqual(scroll.contentOffset.y, 100)
+  t.strictEqual(asked(), 0)
+})
 
 test('children are added to the content', (t) => {
   const scroll = list()
