@@ -48,6 +48,35 @@ test('a text wraps to the width it is given', (t) => {
   t.ok(narrow.width <= 150, 'and no wider than its box')
 })
 
+test('repeated fragments wrap like plain text after an edit', (t) => {
+  const text = new Text()
+  const plain = new Text()
+  const root = view({}, [text, plain])
+  const group = new TextFragment()
+
+  t.teardown(() => root.destroy())
+
+  for (let i = 0; i < 96; i++) group.appendChild(new TextFragment(i === 0 ? 'go' : ' go'))
+
+  text.appendChild(group)
+
+  const words = group.children
+
+  function check(width) {
+    plain.text = words.map((word) => word.text).join('')
+    root.layout(width, 2000)
+    t.strictEqual(text.measure().height, plain.measure().height)
+  }
+
+  check(160)
+  words[17].text = ' something'
+  check(160)
+  check(80)
+  words[0].text = '🌍'
+  words[18].text = ' different'
+  check(160)
+})
+
 test('a fixed width still counts lines beyond the available height', (t) => {
   const text = new Text(PARAGRAPH)
   const root = view({}, [text])
