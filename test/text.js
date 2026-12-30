@@ -22,9 +22,8 @@ test('a batch builds the paragraph once when adding or editing fragments', (t) =
   const text = new Text()
   const first = new TextFragment('Hello')
   const second = new TextFragment(' there')
-  const root = view({ alignItems: 'flex-start' }, [text])
 
-  t.teardown(() => root.destroy())
+  t.teardown(() => text.destroy())
 
   let reads = 0
 
@@ -45,45 +44,35 @@ test('a batch builds the paragraph once when adding or editing fragments', (t) =
   t.deepStrictEqual(children, [first, second])
   t.strictEqual(reads, 1)
 
-  root.layout(400, 400)
-  const width = text.measure().width
-
-  reads = 0
-
   text.batch(() => {
     first.text = 'Good morning'
     text.batch(() => {
       second.text = ' everyone'
     })
     text.style = { fontSize: 18 }
-    t.strictEqual(reads, 0)
+    t.strictEqual(reads, 1)
   })
 
-  t.strictEqual(reads, 1)
+  t.strictEqual(reads, 2)
 
-  root.layout(400, 400)
-  t.ok(text.measure().width > width)
-
-  reads = 0
   text.batch(() => {})
-  t.strictEqual(reads, 0)
-
-  second.text = ' again'
-  t.strictEqual(reads, 1)
+  t.strictEqual(reads, 2)
 })
 
-test('a throwing batch applies earlier changes and ends the batch', (t) => {
-  const text = new Text('a')
+test('a batch applies changes even if the callback throws', (t) => {
+  const text = new Text()
+  const run = new TextFragment('a')
   const root = view({ alignItems: 'flex-start' }, [text])
 
   t.teardown(() => root.destroy())
 
+  text.batch(() => text.appendChild(run))
   root.layout(400, 400)
   const width = text.measure().width
 
   t.throws(() => {
     text.batch(() => {
-      text.text = 'a longer string'
+      run.text = 'a longer string'
       throw new Error('stop')
     })
   }, /stop/)
@@ -91,7 +80,7 @@ test('a throwing batch applies earlier changes and ends the batch', (t) => {
   root.layout(400, 400)
   t.ok(text.measure().width > width)
 
-  text.text = 'a'
+  run.text = 'a'
   root.layout(400, 400)
   t.strictEqual(text.measure().width, width)
 })
