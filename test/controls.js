@@ -22,6 +22,38 @@ test('writing a value from code emits nothing', async (t) => {
   t.deepStrictEqual(events, [])
 })
 
+test('input events only read the value or selection while observed', (t) => {
+  const input = new TextInput()
+
+  t.teardown(() => input.destroy())
+
+  const events = []
+  let reads = 0
+
+  input._read = () => {
+    reads++
+    return 'hello'
+  }
+
+  input._selected = () => {
+    reads++
+    return { start: 1, end: 3 }
+  }
+
+  input.once('change', (value) => events.push(value))
+  input.once('selectionchange', (range) => events.push(range))
+  input.once('submit', (value) => events.push(value))
+
+  for (let i = 0; i < 2; i++) {
+    input._changed()
+    input._moved()
+    input._submitted()
+  }
+
+  t.deepStrictEqual(events, ['hello', { start: 1, end: 3 }, 'hello'])
+  t.strictEqual(reads, 3)
+})
+
 test('a null value is an empty one', (t) => {
   const input = new TextInput()
 
