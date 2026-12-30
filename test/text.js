@@ -116,6 +116,48 @@ test('a nested fragment is measured as part of the text', (t) => {
   t.strictEqual(nested.text, 'Hello', 'the text of the paragraph itself')
 })
 
+test('fragments with the same font keep their own text and spacing', (t) => {
+  const text = new Text('Hello ')
+  const first = new TextFragment('🌍')
+  const last = new TextFragment(' there')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  text.appendChild(first)
+  text.appendChild(last)
+  root.layout(400, 400)
+
+  const width = text.measure().width
+
+  last.style = { letterSpacing: 4 }
+  root.layout(400, 400)
+  t.ok(text.measure().width > width)
+
+  last.style = {}
+  first.text = 'everyone'
+  root.layout(400, 400)
+  t.ok(text.measure().width > width)
+
+  first.text = '🌍'
+  root.layout(400, 400)
+  t.strictEqual(text.measure().width, width)
+})
+
+test('a fixed width still counts lines beyond the available height', (t) => {
+  const text = new Text(PARAGRAPH)
+  const root = view({}, [text])
+
+  t.teardown(() => root.destroy())
+
+  root.layout(150, 1000)
+  const height = text.measure().height
+
+  root.layout(150, 40)
+  t.ok(height > 40)
+  t.strictEqual(text.measure().height, height)
+})
+
 test('a text transform changes the drawing but not the text', (t) => {
   const text = new Text('shout')
 
