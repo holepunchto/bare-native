@@ -116,6 +116,63 @@ test('a nested fragment is measured as part of the text', (t) => {
   t.strictEqual(nested.text, 'Hello', 'the text of the paragraph itself')
 })
 
+test('moving a fragment only rebuilds the final paragraph', (t) => {
+  const text = new Text()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+  const c = new TextFragment('c')
+
+  t.teardown(() => text.destroy())
+
+  let reads = 0
+
+  a.style = {
+    get fontSize() {
+      reads++
+      return 20
+    }
+  }
+
+  text.appendChild(a)
+  text.appendChild(b)
+  reads = 0
+  text.appendChild(c)
+
+  const once = reads
+
+  reads = 0
+  text.insertBefore(a, b)
+  text.insertChild(b, 1)
+  text.appendChild(c)
+
+  t.strictEqual(reads, 0, 'already in place')
+
+  text.insertBefore(b, a)
+
+  t.deepStrictEqual(text.children, [b, a, c])
+  t.strictEqual(reads, once, 'no intermediate paragraph')
+
+  text.insertBefore(b, c)
+
+  t.deepStrictEqual(text.children, [a, b, c])
+  t.strictEqual(reads, 2 * once)
+})
+
+test('moving a fragment between groups detaches it from the previous group', (t) => {
+  const left = new TextFragment()
+  const right = new TextFragment()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+
+  left.appendChild(a)
+  right.appendChild(b)
+  right.insertBefore(a, b)
+
+  t.deepStrictEqual(left.children, [])
+  t.deepStrictEqual(right.children, [a, b])
+  t.strictEqual(a.parent, right)
+})
+
 test('a text transform changes the drawing but not the text', (t) => {
   const text = new Text('shout')
 
