@@ -161,3 +161,111 @@ test('a text transform changes the drawing but not the text', (t) => {
 
   t.strictEqual(text.text, 'shout')
 })
+
+test('moving a fragment only rebuilds the final paragraph', (t) => {
+  const text = new Text()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+  const c = new TextFragment('c')
+
+  t.teardown(() => text.destroy())
+
+  let reads = 0
+
+  a.style = {
+    get fontSize() {
+      reads++
+      return 20
+    }
+  }
+
+  text.appendChild(a)
+  text.appendChild(b)
+  reads = 0
+  text.appendChild(c)
+
+  const once = reads
+
+  t.ok(once > 0)
+
+  reads = 0
+  text.insertBefore(a, b)
+  text.insertChild(b, 1)
+  text.appendChild(c)
+
+  t.strictEqual(reads, 0, 'already in place')
+
+  reads = 0
+  text.insertBefore(b, a)
+
+  t.deepStrictEqual(text.children, [b, a, c])
+  t.strictEqual(reads, once, 'no intermediate paragraph')
+
+  reads = 0
+  text.insertBefore(b, c)
+
+  t.deepStrictEqual(text.children, [a, b, c])
+  t.strictEqual(reads, once)
+})
+
+test('moving a fragment between groups detaches it from the previous group', (t) => {
+  const left = new TextFragment()
+  const right = new TextFragment()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+
+  left.appendChild(a)
+  right.appendChild(b)
+  right.insertBefore(a, b)
+
+  t.deepStrictEqual(left.children, [])
+  t.deepStrictEqual(right.children, [a, b])
+  t.strictEqual(a.parent, right)
+})
+
+test('moving a fragment between groups of a text rebuilds the paragraph once', (t) => {
+  const text = new Text()
+  const other = new Text()
+  const left = new TextFragment()
+  const right = new TextFragment()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+
+  t.teardown(() => {
+    text.destroy()
+    other.destroy()
+  })
+
+  let reads = 0
+
+  b.style = {
+    get fontSize() {
+      reads++
+      return 20
+    }
+  }
+
+  text.appendChild(left)
+  text.appendChild(right)
+  right.appendChild(b)
+  reads = 0
+  left.appendChild(a)
+
+  const once = reads
+
+  t.ok(once > 0)
+
+  reads = 0
+  right.insertBefore(a, b)
+
+  t.deepStrictEqual(left.children, [])
+  t.deepStrictEqual(right.children, [a, b])
+  t.strictEqual(reads, once, 'no intermediate paragraph')
+
+  reads = 0
+  other.appendChild(a)
+
+  t.deepStrictEqual(right.children, [b])
+  t.deepStrictEqual(other.children, [a])
+  t.strictEqual(reads, once, 'the text it left is rebuilt')
+})
