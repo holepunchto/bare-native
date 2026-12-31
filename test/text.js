@@ -99,6 +99,91 @@ test('changing the text is measured on the next pass', (t) => {
   t.strictEqual(text.text, 'a much longer string')
 })
 
+test('edits to a hidden fragment reach the paragraph when it is shown', (t) => {
+  const text = new Text()
+  const visible = new TextFragment('a')
+  const group = new TextFragment('b')
+  const child = new TextFragment('c')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  let reads = 0
+
+  visible.style = {
+    get fontSize() {
+      reads++
+      return 16
+    }
+  }
+
+  text.appendChild(visible)
+  group.appendChild(child)
+  text.appendChild(group)
+  root.layout(400, 400)
+
+  const width = text.measure().width
+
+  group.hidden = true
+  root.layout(400, 400)
+
+  t.ok(text.measure().width < width)
+
+  reads = 0
+  group.text = 'the'
+  child.text = ' new text'
+  child.style = { fontSize: 20 }
+  child.hidden = true
+  child.hidden = false
+
+  t.strictEqual(reads, 0)
+
+  group.hidden = false
+  root.layout(400, 400)
+
+  t.ok(reads > 0)
+  t.ok(text.measure().width > width)
+})
+
+test('moving a fragment into a hidden group rebuilds the paragraph once', (t) => {
+  const text = new Text()
+  const visible = new TextFragment('a')
+  const fragment = new TextFragment('b')
+  const group = new TextFragment()
+
+  t.teardown(() => text.destroy())
+
+  let reads = 0
+
+  visible.style = {
+    get fontSize() {
+      reads++
+      return 16
+    }
+  }
+
+  group.hidden = true
+
+  text.appendChild(visible)
+  text.appendChild(group)
+  reads = 0
+  text.appendChild(fragment)
+
+  const once = reads
+
+  t.ok(once > 0)
+
+  reads = 0
+  group.appendChild(fragment)
+
+  t.strictEqual(reads, once, 'it leaves the paragraph')
+
+  reads = 0
+  text.appendChild(fragment)
+
+  t.strictEqual(reads, once, 'it is back')
+})
+
 test('a nested fragment is measured as part of the text', (t) => {
   const plain = new Text('Hello')
   const nested = new Text('Hello')
