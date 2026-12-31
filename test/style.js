@@ -1,5 +1,5 @@
 const { test } = require('bare-tap')
-const { Image, StyleSheet, Text, View } = require('..')
+const { Image, StyleSheet, Text, TextFragment, View } = require('..')
 
 test('a style sheet freezes what it is given', (t) => {
   const styles = StyleSheet.create({ box: { width: 10 } })
@@ -108,4 +108,25 @@ test('a node rejects a value it cannot read', (t) => {
     /as a font weight/,
     'a font weight'
   )
+})
+
+test('a text and its fragments reject a value they cannot read', (t) => {
+  const text = new Text('a')
+  const fragment = new TextFragment('b')
+
+  t.teardown(() => text.destroy())
+
+  text.appendChild(fragment)
+
+  for (const [style, error] of [
+    [{ color: 'nope' }, /as a colour/],
+    [{ color: null }, /as a colour/],
+    [{ fontStyle: 'slanted' }, /as a font style/],
+    [{ fontWeight: 'heavy' }, /as a font weight/],
+    [{ textDecorationLine: 'wavy' }, /'textDecorationLine'/],
+    [{ textTransform: 'smallcaps' }, /'textTransform'/]
+  ]) {
+    t.throws(() => (text.style = style), error)
+    t.throws(() => (fragment.style = style), error)
+  }
 })
