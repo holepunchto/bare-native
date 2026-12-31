@@ -52,6 +52,8 @@ test('a batch applies its changes when it ends', (t) => {
 })
 
 test('a nested batch waits for the outermost one', (t) => {
+  t.plan(2)
+
   const text = new Text('Hello')
   const root = view({ alignItems: 'flex-start' }, [text])
 
