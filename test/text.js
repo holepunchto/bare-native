@@ -7,6 +7,12 @@ const PARAGRAPH = 'The quick brown fox jumps over the lazy dog. '.repeat(6)
 // A character outside the basic plane, so it takes two UTF-16 code units.
 const SEEDLING = '\u{1F331}'
 
+function width(root, text) {
+  root.layout(400, 400)
+
+  return text.measure().width
+}
+
 test('a text measures its content', (t) => {
   const text = new Text('Hello')
   const root = view({ alignItems: 'flex-start' }, [text])
@@ -19,6 +25,84 @@ test('a text measures its content', (t) => {
 
   t.ok(width > 0, 'a width')
   t.ok(height > 0, 'and a height')
+})
+
+test('a batch returns what its callback returns', (t) => {
+  const text = new Text()
+
+  t.teardown(() => text.destroy())
+
+  t.strictEqual(
+    text.batch(() => 'value'),
+    'value'
+  )
+})
+
+test('a batch applies its changes when it ends', (t) => {
+  const text = new Text('Hello')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  const before = width(root, text)
+
+  text.batch(() => {
+    text.appendChild(new TextFragment(' there'))
+    text.appendChild(new TextFragment(' everyone'))
+  })
+
+  t.ok(width(root, text) > before)
+})
+
+test('a nested batch waits for the outermost one', (t) => {
+  t.plan(2)
+
+  const text = new Text('Hello')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  const before = width(root, text)
+
+  text.batch(() => {
+    text.batch(() => {
+      text.text = 'Hello there everyone'
+    })
+
+    t.strictEqual(width(root, text), before, 'not applied by the inner batch')
+  })
+
+  t.ok(width(root, text) > before, 'applied by the outer batch')
+})
+
+test('a batch applies its changes when its callback throws', (t) => {
+  const text = new Text('Hello')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  const before = width(root, text)
+
+  t.throws(() => {
+    text.batch(() => {
+      text.text = 'Hello there everyone'
+
+      throw new Error('stop')
+    })
+  }, /stop/)
+
+  t.ok(width(root, text) > before)
+})
+
+test('a batch can destroy its text', (t) => {
+  const text = new Text()
+
+  t.doesNotThrow(() => {
+    text.batch(() => {
+      text.text = 'discarded'
+      text.destroy()
+    })
+  })
 })
 
 test('a longer string is wider', (t) => {
@@ -151,6 +235,91 @@ test('changing the text is measured on the next pass', (t) => {
   t.strictEqual(text.text, 'a much longer string')
 })
 
+test('edits to a hidden fragment reach the paragraph when it is shown', (t) => {
+  const text = new Text()
+  const visible = new TextFragment('a')
+  const group = new TextFragment('b')
+  const child = new TextFragment('c')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  let reads = 0
+
+  visible.style = {
+    get fontSize() {
+      reads++
+      return 16
+    }
+  }
+
+  text.appendChild(visible)
+  group.appendChild(child)
+  text.appendChild(group)
+  root.layout(400, 400)
+
+  const width = text.measure().width
+
+  group.hidden = true
+  root.layout(400, 400)
+
+  t.ok(text.measure().width < width)
+
+  reads = 0
+  group.text = 'the'
+  child.text = ' new text'
+  child.style = { fontSize: 20 }
+  child.hidden = true
+  child.hidden = false
+
+  t.strictEqual(reads, 0)
+
+  group.hidden = false
+  root.layout(400, 400)
+
+  t.ok(reads > 0)
+  t.ok(text.measure().width > width)
+})
+
+test('moving a fragment into a hidden group rebuilds the paragraph once', (t) => {
+  const text = new Text()
+  const visible = new TextFragment('a')
+  const fragment = new TextFragment('b')
+  const group = new TextFragment()
+
+  t.teardown(() => text.destroy())
+
+  let reads = 0
+
+  visible.style = {
+    get fontSize() {
+      reads++
+      return 16
+    }
+  }
+
+  group.hidden = true
+
+  text.appendChild(visible)
+  text.appendChild(group)
+  reads = 0
+  text.appendChild(fragment)
+
+  const once = reads
+
+  t.ok(once > 0)
+
+  reads = 0
+  group.appendChild(fragment)
+
+  t.strictEqual(reads, once, 'it leaves the paragraph')
+
+  reads = 0
+  text.appendChild(fragment)
+
+  t.strictEqual(reads, once, 'it is back')
+})
+
 test('a nested fragment is measured as part of the text', (t) => {
   const plain = new Text('Hello')
   const nested = new Text('Hello')
@@ -212,4 +381,112 @@ test('a text transform changes the drawing but not the text', (t) => {
   text.style = { textTransform: 'uppercase' }
 
   t.strictEqual(text.text, 'shout')
+})
+
+test('moving a fragment only rebuilds the final paragraph', (t) => {
+  const text = new Text()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+  const c = new TextFragment('c')
+
+  t.teardown(() => text.destroy())
+
+  let reads = 0
+
+  a.style = {
+    get fontSize() {
+      reads++
+      return 20
+    }
+  }
+
+  text.appendChild(a)
+  text.appendChild(b)
+  reads = 0
+  text.appendChild(c)
+
+  const once = reads
+
+  t.ok(once > 0)
+
+  reads = 0
+  text.insertBefore(a, b)
+  text.insertChild(b, 1)
+  text.appendChild(c)
+
+  t.strictEqual(reads, 0, 'already in place')
+
+  reads = 0
+  text.insertBefore(b, a)
+
+  t.deepStrictEqual(text.children, [b, a, c])
+  t.strictEqual(reads, once, 'no intermediate paragraph')
+
+  reads = 0
+  text.insertBefore(b, c)
+
+  t.deepStrictEqual(text.children, [a, b, c])
+  t.strictEqual(reads, once)
+})
+
+test('moving a fragment between groups detaches it from the previous group', (t) => {
+  const left = new TextFragment()
+  const right = new TextFragment()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+
+  left.appendChild(a)
+  right.appendChild(b)
+  right.insertBefore(a, b)
+
+  t.deepStrictEqual(left.children, [])
+  t.deepStrictEqual(right.children, [a, b])
+  t.strictEqual(a.parent, right)
+})
+
+test('moving a fragment between groups of a text rebuilds the paragraph once', (t) => {
+  const text = new Text()
+  const other = new Text()
+  const left = new TextFragment()
+  const right = new TextFragment()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+
+  t.teardown(() => {
+    text.destroy()
+    other.destroy()
+  })
+
+  let reads = 0
+
+  b.style = {
+    get fontSize() {
+      reads++
+      return 20
+    }
+  }
+
+  text.appendChild(left)
+  text.appendChild(right)
+  right.appendChild(b)
+  reads = 0
+  left.appendChild(a)
+
+  const once = reads
+
+  t.ok(once > 0)
+
+  reads = 0
+  right.insertBefore(a, b)
+
+  t.deepStrictEqual(left.children, [])
+  t.deepStrictEqual(right.children, [a, b])
+  t.strictEqual(reads, once, 'no intermediate paragraph')
+
+  reads = 0
+  other.appendChild(a)
+
+  t.deepStrictEqual(right.children, [b])
+  t.deepStrictEqual(other.children, [a])
+  t.strictEqual(reads, once, 'the text it left is rebuilt')
 })
