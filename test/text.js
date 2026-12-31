@@ -222,3 +222,50 @@ test('moving a fragment between groups detaches it from the previous group', (t)
   t.deepStrictEqual(right.children, [a, b])
   t.strictEqual(a.parent, right)
 })
+
+test('moving a fragment between groups of a text rebuilds the paragraph once', (t) => {
+  const text = new Text()
+  const other = new Text()
+  const left = new TextFragment()
+  const right = new TextFragment()
+  const a = new TextFragment('a')
+  const b = new TextFragment('b')
+
+  t.teardown(() => {
+    text.destroy()
+    other.destroy()
+  })
+
+  let reads = 0
+
+  b.style = {
+    get fontSize() {
+      reads++
+      return 20
+    }
+  }
+
+  text.appendChild(left)
+  text.appendChild(right)
+  right.appendChild(b)
+  reads = 0
+  left.appendChild(a)
+
+  const once = reads
+
+  t.ok(once > 0)
+
+  reads = 0
+  right.insertBefore(a, b)
+
+  t.deepStrictEqual(left.children, [])
+  t.deepStrictEqual(right.children, [a, b])
+  t.strictEqual(reads, once, 'no intermediate paragraph')
+
+  reads = 0
+  other.appendChild(a)
+
+  t.deepStrictEqual(right.children, [b])
+  t.deepStrictEqual(other.children, [a])
+  t.strictEqual(reads, once, 'the text it left is rebuilt')
+})
