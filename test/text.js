@@ -105,6 +105,99 @@ test('a batch can destroy its text', (t) => {
   })
 })
 
+test('a paragraph is built once for all changes before a layout', (t) => {
+  const text = new Text()
+  const first = new TextFragment('a')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  let reads = 0
+
+  first.style = {
+    get fontSize() {
+      reads++
+      return 16
+    }
+  }
+
+  text.appendChild(first)
+  reads = 0
+  root.layout(400, 400)
+
+  const once = reads
+  const before = text.measure().width
+
+  t.ok(once > 0)
+
+  reads = 0
+
+  for (let i = 0; i < 10; i++) text.appendChild(new TextFragment('b'))
+
+  first.text = 'aa'
+  text.style = { fontWeight: 'bold' }
+
+  t.strictEqual(reads, 0, 'not before the layout')
+
+  root.layout(400, 400)
+
+  t.strictEqual(reads, once)
+  t.ok(text.measure().width > before)
+
+  root.layout(400, 400)
+
+  t.strictEqual(reads, once, 'and not again')
+})
+
+test('a text of a fixed size takes its changes', (t) => {
+  const text = new Text()
+  const fragment = new TextFragment('a')
+  const root = view({}, [text])
+
+  t.teardown(() => root.destroy())
+
+  let reads = 0
+
+  fragment.style = {
+    get fontSize() {
+      reads++
+      return 16
+    }
+  }
+
+  text.style = { width: 100, height: 40 }
+  text.appendChild(fragment)
+  root.layout(400, 400)
+
+  t.ok(reads > 0)
+
+  reads = 0
+  fragment.text = 'b'
+  root.layout(400, 400)
+
+  t.ok(reads > 0)
+})
+
+test('a layout in a batch leaves its changes out', (t) => {
+  const text = new Text('Hello')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  const before = text.batch(() => {
+    const before = width(root, text)
+
+    text.text = 'Hello there everyone'
+
+    t.strictEqual(width(root, text), before)
+
+    return before
+  })
+
+  t.ok(before > 0, 'what came before the batch is in')
+  t.ok(width(root, text) > before)
+})
+
 test('a longer string is wider', (t) => {
   const short = new Text('Hi')
   const long = new Text('Hi there, how are you')
@@ -286,8 +379,9 @@ test('moving a fragment into a hidden group rebuilds the paragraph once', (t) =>
   const visible = new TextFragment('a')
   const fragment = new TextFragment('b')
   const group = new TextFragment()
+  const root = view({ alignItems: 'flex-start' }, [text])
 
-  t.teardown(() => text.destroy())
+  t.teardown(() => root.destroy())
 
   let reads = 0
 
@@ -302,8 +396,10 @@ test('moving a fragment into a hidden group rebuilds the paragraph once', (t) =>
 
   text.appendChild(visible)
   text.appendChild(group)
+  root.layout(400, 400)
   reads = 0
   text.appendChild(fragment)
+  root.layout(400, 400)
 
   const once = reads
 
@@ -311,11 +407,13 @@ test('moving a fragment into a hidden group rebuilds the paragraph once', (t) =>
 
   reads = 0
   group.appendChild(fragment)
+  root.layout(400, 400)
 
   t.strictEqual(reads, once, 'it leaves the paragraph')
 
   reads = 0
   text.appendChild(fragment)
+  root.layout(400, 400)
 
   t.strictEqual(reads, once, 'it is back')
 })
@@ -388,8 +486,9 @@ test('moving a fragment only rebuilds the final paragraph', (t) => {
   const a = new TextFragment('a')
   const b = new TextFragment('b')
   const c = new TextFragment('c')
+  const root = view({ alignItems: 'flex-start' }, [text])
 
-  t.teardown(() => text.destroy())
+  t.teardown(() => root.destroy())
 
   let reads = 0
 
@@ -400,33 +499,44 @@ test('moving a fragment only rebuilds the final paragraph', (t) => {
     }
   }
 
+  const during = (change) => {
+    root.layout(400, 400)
+    reads = 0
+
+    change()
+
+    root.layout(400, 400)
+
+    return reads
+  }
+
   text.appendChild(a)
   text.appendChild(b)
-  reads = 0
-  text.appendChild(c)
 
-  const once = reads
+  const once = during(() => text.appendChild(c))
 
   t.ok(once > 0)
 
-  reads = 0
-  text.insertBefore(a, b)
-  text.insertChild(b, 1)
-  text.appendChild(c)
+  const still = during(() => {
+    text.insertBefore(a, b)
+    text.insertChild(b, 1)
+    text.appendChild(c)
+  })
 
-  t.strictEqual(reads, 0, 'already in place')
+  t.strictEqual(still, 0, 'already in place')
 
-  reads = 0
-  text.insertBefore(b, a)
-
+  t.strictEqual(
+    during(() => text.insertBefore(b, a)),
+    once,
+    'no intermediate paragraph'
+  )
   t.deepStrictEqual(text.children, [b, a, c])
-  t.strictEqual(reads, once, 'no intermediate paragraph')
 
-  reads = 0
-  text.insertBefore(b, c)
-
+  t.strictEqual(
+    during(() => text.insertBefore(b, c)),
+    once
+  )
   t.deepStrictEqual(text.children, [a, b, c])
-  t.strictEqual(reads, once)
 })
 
 test('moving a fragment between groups detaches it from the previous group', (t) => {
@@ -451,11 +561,9 @@ test('moving a fragment between groups of a text rebuilds the paragraph once', (
   const right = new TextFragment()
   const a = new TextFragment('a')
   const b = new TextFragment('b')
+  const root = view({ alignItems: 'flex-start' }, [text, other])
 
-  t.teardown(() => {
-    text.destroy()
-    other.destroy()
-  })
+  t.teardown(() => root.destroy())
 
   let reads = 0
 
@@ -469,8 +577,10 @@ test('moving a fragment between groups of a text rebuilds the paragraph once', (
   text.appendChild(left)
   text.appendChild(right)
   right.appendChild(b)
+  root.layout(400, 400)
   reads = 0
   left.appendChild(a)
+  root.layout(400, 400)
 
   const once = reads
 
@@ -478,6 +588,7 @@ test('moving a fragment between groups of a text rebuilds the paragraph once', (
 
   reads = 0
   right.insertBefore(a, b)
+  root.layout(400, 400)
 
   t.deepStrictEqual(left.children, [])
   t.deepStrictEqual(right.children, [a, b])
@@ -485,6 +596,7 @@ test('moving a fragment between groups of a text rebuilds the paragraph once', (
 
   reads = 0
   other.appendChild(a)
+  root.layout(400, 400)
 
   t.deepStrictEqual(right.children, [b])
   t.deepStrictEqual(other.children, [a])

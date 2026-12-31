@@ -30,7 +30,7 @@ bare-build --out <dir> --host <platform>-<arch> --runtime bare-native/runtime ap
 
 ### Batching text changes
 
-Use `text.batch(callback)` to rebuild a paragraph once when adding or editing several fragments.
+A paragraph is rebuilt once, at the next layout, however many of its fragments were added or edited. Use `text.batch(callback)` when a layout can come in between and should not show half of the changes.
 
 ```js
 const { Text, TextFragment } = require('bare-native')
@@ -50,7 +50,7 @@ text.batch(() => {
 })
 ```
 
-Changes are readable immediately. The outermost batch applies them to the native paragraph when the callback returns or throws. Only synchronous changes are grouped.
+Changes are readable immediately. The native paragraph takes them at the first layout after the outermost batch returns or throws. Only synchronous changes are grouped.
 
 ## License
 
