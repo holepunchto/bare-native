@@ -7,6 +7,9 @@ interface NativeText extends NativeNode<NativeNode.Events, NativeTextFragment> {
   /** The text of the paragraph, excluding its fragments. */
   text: string
 
+  /** Apply synchronous changes to the paragraph once when the outermost callback exits. */
+  batch<T>(callback: () => T): T
+
   /** The most lines to draw, or `0` for no limit. */
   get numberOfLines(): number
   set numberOfLines(value: number | null | undefined)

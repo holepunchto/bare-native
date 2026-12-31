@@ -17,6 +17,19 @@ function record(node, events, name = '') {
   }
 }
 
+// Windows only: bare-pointer cannot cancel a pointer, so the XAML event is
+// emitted by hand. Returns whether the node handled it.
+function send(target, name, pointerId) {
+  const args = {
+    pointer: { pointerId },
+    getCurrentPoint: () => ({ position: { x: 10, y: 20 } })
+  }
+
+  target.native.emit(name, args)
+
+  return args.handled
+}
+
 async function setup(t, root) {
   await mount(t, root)
 
@@ -53,6 +66,39 @@ test('a press reports where it lands and what made it', async (t) => {
     events.every((event) => event.pointerId === events[0].pointerId),
     'by one pointer'
   )
+})
+
+test('a cancellation without a press is ignored', { skip: Bare.platform !== 'win32' }, (t) => {
+  const target = box()
+  const canceled = []
+
+  t.teardown(() => target.destroy())
+
+  target.on('pointercancel', (event) => canceled.push(event.pointerId))
+
+  t.strictEqual(send(target, 'pointerCanceled', 1), undefined, 'never pressed')
+
+  send(target, 'pointerPressed', 1)
+  send(target, 'pointerReleased', 1)
+
+  t.strictEqual(send(target, 'pointerCanceled', 1), undefined, 'already released')
+  t.deepStrictEqual(canceled, [])
+})
+
+test('a cancellation is reported once per press', { skip: Bare.platform !== 'win32' }, (t) => {
+  const target = box()
+  const canceled = []
+
+  t.teardown(() => target.destroy())
+
+  target.on('pointercancel', (event) => canceled.push(event.pointerId))
+
+  send(target, 'pointerPressed', 1)
+
+  t.strictEqual(send(target, 'pointerCanceled', 2), undefined, 'another pointer')
+  t.strictEqual(send(target, 'pointerCanceled', 1), true, 'the pressed pointer')
+  t.strictEqual(send(target, 'pointerCanceled', 1), undefined, 'already canceled')
+  t.deepStrictEqual(canceled, [1])
 })
 
 test('a press reaches a listener added after removing every listener', async (t) => {
