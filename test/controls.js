@@ -140,6 +140,40 @@ test('focusing and blurring an input is reported', async (t) => {
   t.deepStrictEqual(events, ['focus', 'blur'])
 })
 
+test('reordering a row keeps its input focused when it can stay attached', async (t) => {
+  const input = new TextInput()
+  const row = view({}, [input])
+  const next = new TextInput()
+  const root = view({}, [row, next])
+
+  await mount(t, root)
+
+  const events = []
+
+  input.on('focus', () => events.push('focus'))
+  input.on('blur', () => events.push('blur'))
+
+  input.focus()
+  await afterAnimationFrame()
+
+  root.insertBefore(row, next)
+  root.insertChild(row, 0)
+  row.appendChild(input)
+  await afterAnimationFrame()
+
+  t.deepStrictEqual(events, ['focus'], 'when the order is unchanged')
+
+  // Android and WinUI have to detach the view to change its index.
+  if (Bare.platform !== 'android' && Bare.platform !== 'win32') {
+    root.appendChild(row)
+    await afterAnimationFrame()
+
+    t.deepStrictEqual(events, ['focus'], 'after moving the row')
+  }
+
+  input.blur()
+})
+
 test('pressing an input focuses it', async (t) => {
   const input = new TextInput()
   const root = view({ padding: 10 }, [input, new TextInput()])

@@ -48,7 +48,11 @@ interface NativeNode<
   /** Throws if the node cannot contain children. */
   appendChild(child: C): void
 
-  /** Throws if the node cannot contain children or `index` is out of range. */
+  /**
+   * Throws if the node cannot contain children or `index` is out of range. Moving a child within
+   * its parent keeps it attached on macOS, iOS and Linux. On Android and Windows it is detached
+   * and attached again, which takes focus away from a control inside it.
+   */
   insertChild(child: C, index: number): void
 
   /** Insert `child` before `reference`, or at the end if `reference` is `null`. */
