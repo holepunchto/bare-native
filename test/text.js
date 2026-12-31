@@ -67,6 +67,21 @@ test('a text measures its content', (t) => {
   t.ok(height > 0, 'and a height')
 })
 
+test('fragments edited together measure like a text built that way', (t) => {
+  const { text, first, last, root } = greeting(t)
+  const built = new Text('Hello big and wide world')
+  const other = view({ alignItems: 'flex-start' }, [built])
+
+  t.teardown(() => other.destroy())
+
+  root.layout(400, 400)
+
+  first.text = 'big and wide'
+  last.text = ' world'
+
+  t.strictEqual(width(root, text), width(other, built))
+})
+
 test('a batch returns what its callback returns', (t) => {
   const text = new Text()
 
