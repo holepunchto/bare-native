@@ -4,6 +4,9 @@ const { view } = require('./helpers')
 
 const PARAGRAPH = 'The quick brown fox jumps over the lazy dog. '.repeat(6)
 
+// A character outside the basic plane, so it takes two UTF-16 code units.
+const SEEDLING = '\u{1F331}'
+
 function width(root, text) {
   root.layout(400, 400)
 
@@ -146,6 +149,55 @@ test('a line limit caps the height', (t) => {
 
   t.ok(capped.measure().height < free.measure().height)
   t.strictEqual(capped.numberOfLines, 1)
+})
+
+test('a fragment after an emoji measures at its own font size', (t) => {
+  const text = new Text(SEEDLING)
+  const label = new TextFragment('Grow')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  text.style = { fontSize: 12 }
+  label.style = { fontSize: 30 }
+  text.appendChild(label)
+  root.layout(400, 400)
+
+  const large = text.measure()
+
+  label.style = { fontSize: 12 }
+  root.layout(400, 400)
+
+  const small = text.measure()
+
+  t.ok(small.width < large.width, 'narrower')
+  t.ok(small.height < large.height, 'and shorter')
+})
+
+test('editing the text before a fragment measures like a text built that way', (t) => {
+  const edited = new Text(SEEDLING)
+  const built = new Text(SEEDLING + SEEDLING)
+
+  // Each text has its own root, as a node is rounded to the pixel grid by where
+  // it lands.
+  const roots = [edited, built].map((text) => view({ alignItems: 'flex-start' }, [text]))
+
+  t.teardown(() => roots.forEach((root) => root.destroy()))
+
+  for (const text of [edited, built]) {
+    const label = new TextFragment('Grow')
+
+    text.style = { fontSize: 12 }
+    label.style = { fontSize: 30 }
+    text.appendChild(label)
+  }
+
+  edited.text = SEEDLING + SEEDLING
+
+  for (const root of roots) root.layout(400, 400)
+
+  t.strictEqual(edited.measure().width, built.measure().width)
+  t.strictEqual(edited.measure().height, built.measure().height)
 })
 
 test('a larger font measures larger', (t) => {
