@@ -162,6 +162,42 @@ test('a nested fragment is measured as part of the text', (t) => {
   t.strictEqual(nested.text, 'Hello', 'the text of the paragraph itself')
 })
 
+test('destroying a fragment does not restyle the runs being discarded', (t) => {
+  const text = new Text('Hello')
+  const group = new TextFragment()
+  const first = new TextFragment(' there')
+  const last = new TextFragment(' world')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  let reads = 0
+
+  last.style = {
+    get fontSize() {
+      reads++
+      return 20
+    }
+  }
+
+  group.appendChild(first)
+  group.appendChild(last)
+  text.appendChild(group)
+  root.layout(400, 400)
+
+  const width = text.measure().width
+
+  reads = 0
+  group.destroy()
+  root.layout(400, 400)
+
+  t.strictEqual(reads, 0)
+  t.strictEqual(first.parent, null)
+  t.strictEqual(last.parent, null)
+  t.deepStrictEqual(text.children, [])
+  t.ok(text.measure().width < width)
+})
+
 test('a text transform changes the drawing but not the text', (t) => {
   const text = new Text('shout')
 
