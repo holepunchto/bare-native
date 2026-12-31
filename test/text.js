@@ -4,6 +4,12 @@ const { view } = require('./helpers')
 
 const PARAGRAPH = 'The quick brown fox jumps over the lazy dog. '.repeat(6)
 
+function width(root, text) {
+  root.layout(400, 400)
+
+  return text.measure().width
+}
+
 test('a text measures its content', (t) => {
   const text = new Text('Hello')
   const root = view({ alignItems: 'flex-start' }, [text])
@@ -16,6 +22,84 @@ test('a text measures its content', (t) => {
 
   t.ok(width > 0, 'a width')
   t.ok(height > 0, 'and a height')
+})
+
+test('a batch returns what its callback returns', (t) => {
+  const text = new Text()
+
+  t.teardown(() => text.destroy())
+
+  t.strictEqual(
+    text.batch(() => 'value'),
+    'value'
+  )
+})
+
+test('a batch applies its changes when it ends', (t) => {
+  const text = new Text('Hello')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  const before = width(root, text)
+
+  text.batch(() => {
+    text.appendChild(new TextFragment(' there'))
+    text.appendChild(new TextFragment(' everyone'))
+  })
+
+  t.ok(width(root, text) > before)
+})
+
+test('a nested batch waits for the outermost one', (t) => {
+  t.plan(2)
+
+  const text = new Text('Hello')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  const before = width(root, text)
+
+  text.batch(() => {
+    text.batch(() => {
+      text.text = 'Hello there everyone'
+    })
+
+    t.strictEqual(width(root, text), before, 'not applied by the inner batch')
+  })
+
+  t.ok(width(root, text) > before, 'applied by the outer batch')
+})
+
+test('a batch applies its changes when its callback throws', (t) => {
+  const text = new Text('Hello')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  const before = width(root, text)
+
+  t.throws(() => {
+    text.batch(() => {
+      text.text = 'Hello there everyone'
+
+      throw new Error('stop')
+    })
+  }, /stop/)
+
+  t.ok(width(root, text) > before)
+})
+
+test('a batch can destroy its text', (t) => {
+  const text = new Text()
+
+  t.doesNotThrow(() => {
+    text.batch(() => {
+      text.text = 'discarded'
+      text.destroy()
+    })
+  })
 })
 
 test('a longer string is wider', (t) => {
