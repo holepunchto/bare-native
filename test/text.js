@@ -229,7 +229,10 @@ test('a layout in a batch leaves its changes out', (t) => {
 
     text.text = 'Hello there everyone'
 
-    t.strictEqual(width(root, text), before)
+    // Another width, so the text is measured again.
+    root.layout(300, 400)
+
+    t.strictEqual(text.measure().width, before)
 
     return before
   })
