@@ -13,6 +13,46 @@ function width(root, text) {
   return text.measure().width
 }
 
+// Enough repeated words for the Apple platforms to count the lines themselves
+// rather than ask Core Text. `heights` lays the fragments and the same text in
+// one piece out at a width, and returns the height of each.
+function repeated(t) {
+  const text = new Text()
+  const plain = new Text()
+  const roots = [view({}, [text]), view({}, [plain])]
+
+  t.teardown(() => roots.forEach((root) => root.destroy()))
+
+  for (let i = 0; i < 96; i++) text.appendChild(new TextFragment(i === 0 ? 'go' : ' go'))
+
+  const words = text.children
+
+  function heights(width) {
+    plain.text = words.map((word) => word.text).join('')
+
+    for (const root of roots) root.layout(width, 2000)
+
+    return [text.measure().height, plain.measure().height]
+  }
+
+  return { words, heights }
+}
+
+// Three runs that share a font.
+function greeting(t) {
+  const text = new Text('Hello ')
+  const first = new TextFragment(SEEDLING)
+  const last = new TextFragment(' there')
+  const root = view({ alignItems: 'flex-start' }, [text])
+
+  t.teardown(() => root.destroy())
+
+  text.appendChild(first)
+  text.appendChild(last)
+
+  return { text, first, last, root }
+}
+
 test('a text measures its content', (t) => {
   const text = new Text('Hello')
   const root = view({ alignItems: 'flex-start' }, [text])
@@ -135,36 +175,44 @@ test('a text wraps to the width it is given', (t) => {
   t.ok(narrow.width <= 150, 'and no wider than its box')
 })
 
+test('repeated fragments wrap like plain text', (t) => {
+  const { heights } = repeated(t)
+
+  const [fragments, plain] = heights(160)
+
+  t.strictEqual(fragments, plain)
+})
+
+test('repeated fragments wrap like plain text in a narrow box', (t) => {
+  const { heights } = repeated(t)
+
+  const [fragments, plain] = heights(80)
+
+  t.strictEqual(fragments, plain)
+})
+
 test('repeated fragments wrap like plain text after an edit', (t) => {
-  const text = new Text()
-  const plain = new Text()
-  const root = view({}, [text])
-  const reference = view({}, [plain])
-  const group = new TextFragment()
+  const { words, heights } = repeated(t)
 
-  t.teardown(() => root.destroy())
-  t.teardown(() => reference.destroy())
+  heights(160)
 
-  for (let i = 0; i < 96; i++) group.appendChild(new TextFragment(i === 0 ? 'go' : ' go'))
-
-  text.appendChild(group)
-
-  const words = group.children
-
-  function check(width) {
-    plain.text = words.map((word) => word.text).join('')
-    root.layout(width, 2000)
-    reference.layout(width, 2000)
-    t.strictEqual(text.measure().height, plain.measure().height)
-  }
-
-  check(160)
   words[17].text = ' something'
-  check(160)
-  check(80)
-  words[0].text = '🌍'
-  words[18].text = ' different'
-  check(160)
+
+  const [fragments, plain] = heights(160)
+
+  t.strictEqual(fragments, plain)
+})
+
+test('repeated fragments wrap like plain text when one is not a word', (t) => {
+  const { words, heights } = repeated(t)
+
+  heights(160)
+
+  words[0].text = SEEDLING
+
+  const [fragments, plain] = heights(160)
+
+  t.strictEqual(fragments, plain)
 })
 
 test('a fixed width still counts lines beyond the available height', (t) => {
@@ -263,32 +311,37 @@ test('a larger font measures larger', (t) => {
   t.ok(large.measure().width > small.measure().width, 'and wider')
 })
 
-test('fragments with the same font keep their own text and spacing', (t) => {
-  const text = new Text('Hello ')
-  const first = new TextFragment('🌍')
-  const last = new TextFragment(' there')
-  const root = view({ alignItems: 'flex-start' }, [text])
+test('a fragment keeps its own letter spacing beside one with the same font', (t) => {
+  const { text, last, root } = greeting(t)
 
-  t.teardown(() => root.destroy())
-
-  text.appendChild(first)
-  text.appendChild(last)
-  root.layout(400, 400)
-
-  const width = text.measure().width
+  const before = width(root, text)
 
   last.style = { letterSpacing: 4 }
-  root.layout(400, 400)
-  t.ok(text.measure().width > width)
 
-  last.style = {}
+  t.ok(width(root, text) > before)
+})
+
+test('a fragment keeps its own text beside one with the same font', (t) => {
+  const { text, first, root } = greeting(t)
+
+  const before = width(root, text)
+
   first.text = 'everyone'
-  root.layout(400, 400)
-  t.ok(text.measure().width > width)
 
-  first.text = '🌍'
-  root.layout(400, 400)
-  t.strictEqual(text.measure().width, width)
+  t.ok(width(root, text) > before)
+})
+
+test('editing a fragment back measures as before', (t) => {
+  const { text, first, root } = greeting(t)
+
+  const before = width(root, text)
+
+  first.text = 'everyone'
+  width(root, text)
+
+  first.text = SEEDLING
+
+  t.strictEqual(width(root, text), before)
 })
 
 test('changing the text is measured on the next pass', (t) => {
