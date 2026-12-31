@@ -1,5 +1,6 @@
 const { test } = require('bare-tap')
 const { Image, Text, View, WebView } = require('..')
+const { view } = require('./helpers')
 
 test('children are appended, inserted and removed in order', (t) => {
   const parent = new View()
@@ -25,6 +26,35 @@ test('children are appended, inserted and removed in order', (t) => {
   parent.insertChild(b, 0)
 
   t.deepStrictEqual(parent.children, [b, a, c])
+})
+
+test('moving a child in either direction keeps the layout in order', async (t) => {
+  const a = view({ height: 10 })
+  const b = view({ height: 20 })
+  const c = view({ height: 30 })
+  const parent = view({}, [a, b, c])
+
+  t.teardown(() => parent.destroy())
+
+  parent.layout(100, 100)
+  parent.insertBefore(a, c)
+  await Promise.resolve()
+
+  t.deepStrictEqual(parent.children, [b, a, c])
+  t.strictEqual(a.measure().y, 20)
+
+  parent.insertBefore(c, b)
+  await Promise.resolve()
+
+  t.deepStrictEqual(parent.children, [c, b, a])
+  t.strictEqual(b.measure().y, 30)
+
+  parent.appendChild(c)
+  await Promise.resolve()
+
+  t.deepStrictEqual(parent.children, [b, a, c])
+  t.strictEqual(c.measure().y, 30)
+  t.strictEqual(c.parent, parent)
 })
 
 test('children is a copy', (t) => {
