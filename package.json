@@ -197,7 +197,7 @@
     "bare-abort-controller": "^1.1.2",
     "bare-animation-frame": "^0.2.0",
     "bare-native-test": "^0.3.0",
-    "bare-pointer": "^0.3.0",
+    "bare-pointer": "^0.3.3",
     "bare-tap": "^1.1.0",
     "bare-user32": "^0.1.1",
     "lunte": "^1.8.0",
