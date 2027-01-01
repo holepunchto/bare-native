@@ -177,7 +177,7 @@
   },
   "homepage": "https://github.com/holepunchto/bare-native#readme",
   "dependencies": {
-    "bare-app-kit": "^0.5.1",
+    "bare-app-kit": "^0.5.0",
     "bare-core-animation": "^0.2.0",
     "bare-core-graphics": "^0.1.0",
     "bare-core-text": "^0.2.0",
